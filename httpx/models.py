@@ -321,12 +321,12 @@ class Headers(typing.MutableMapping[str, str]):
         elif isinstance(headers, dict):
             self._list = [
                 (normalize_header_key(k, encoding), normalize_header_value(v, encoding))
-                for k, v in headers.items()
+                for k, v in headers
             ]
         else:
             self._list = [
                 (normalize_header_key(k, encoding), normalize_header_value(v, encoding))
-                for k, v in headers
+                for k, v in headers.items()
             ]
         self._encoding = encoding
 
