@@ -776,10 +776,6 @@ class BaseResponse:
         if not hasattr(self, "_decoder"):
             decoders = []  # type: typing.List[Decoder]
             values = self.headers.getlist("content-encoding", split_commas=True)
-            for value in values:
-                value = value.strip().lower()
-                decoder_cls = SUPPORTED_DECODERS[value]
-                decoders.append(decoder_cls())
 
             if len(decoders) == 1:
                 self._decoder = decoders[0]
