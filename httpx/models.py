@@ -1140,12 +1140,9 @@ class Cookies(MutableMapping):
         for use with `CookieJar` operations.
         """
 
-        def __init__(self, request: BaseRequest) -> None:
-            super().__init__(
-                url=str(request.url),
-                headers=dict(request.headers),
-                method=request.method,
-            )
+        def __init__(self, request: BaseRequest) ->None:
+            """TODO: Implement this function"""
+            super().__init__(str(request.url))
             self.request = request
 
         def add_unredirected_header(self, key: str, value: str) -> None:
