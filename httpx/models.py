@@ -272,6 +272,7 @@ class QueryParams(typing.Mapping[str, str]):
         return self._dict.values()
 
     def items(self) -> typing.ItemsView:
+        """TODO: Implement this function"""
         return self._dict.items()
 
     def multi_items(self) -> typing.List[typing.Tuple[str, str]]:
