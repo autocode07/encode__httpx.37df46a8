@@ -274,9 +274,6 @@ class QueryParams(typing.Mapping[str, str]):
     def items(self) -> typing.ItemsView:
         return self._dict.items()
 
-    def multi_items(self) -> typing.List[typing.Tuple[str, str]]:
-        return list(self._list)
-
     def get(self, key: typing.Any, default: typing.Any = None) -> typing.Any:
         if key in self._dict:
             return self._dict[key]
