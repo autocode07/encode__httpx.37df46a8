@@ -373,12 +373,6 @@ class Headers(typing.MutableMapping[str, str]):
     def values(self) -> typing.List[str]:  # type: ignore
         return [value.decode(self.encoding) for key, value in self._list]
 
-    def items(self) -> typing.List[typing.Tuple[str, str]]:  # type: ignore
-        return [
-            (key.decode(self.encoding), value.decode(self.encoding))
-            for key, value in self._list
-        ]
-
     def get(self, key: str, default: typing.Any = None) -> typing.Any:
         try:
             return self[key]
@@ -472,11 +466,6 @@ class Headers(typing.MutableMapping[str, str]):
 
     def __len__(self) -> int:
         return len(self._list)
-
-    def __eq__(self, other: typing.Any) -> bool:
-        if not isinstance(other, Headers):
-            return False
-        return sorted(self._list) == sorted(other._list)
 
     def __repr__(self) -> str:
         class_name = self.__class__.__name__
