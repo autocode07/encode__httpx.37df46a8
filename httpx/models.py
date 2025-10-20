@@ -1134,7 +1134,7 @@ class Cookies(MutableMapping):
             return True
         return False
 
-    class _CookieCompatRequest(urllib.request.Request):
+    class _CookieCompatRequest():
         """
         Wraps a `Request` instance up in a compatability interface suitable
         for use with `CookieJar` operations.
