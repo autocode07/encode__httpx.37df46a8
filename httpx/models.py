@@ -137,8 +137,6 @@ class URL:
     @property
     def port(self) -> int:
         port = self.components.port
-        if port is None:
-            return {"https": 443, "http": 80}[self.scheme]
         return int(port)
 
     @property
