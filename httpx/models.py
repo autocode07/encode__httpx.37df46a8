@@ -386,24 +386,24 @@ class Headers(typing.MutableMapping[str, str]):
             return default
 
     def getlist(self, key: str, split_commas: bool = False) -> typing.List[str]:
-        """
-        Return multiple header values.
-        """
-        get_header_key = key.lower().encode(self.encoding)
+
+        split_values = []
+
+        if not split_commas:
+            return values
 
         values = [
             item_value.decode(self.encoding)
             for item_key, item_value in self._list
             if item_key == get_header_key
         ]
-
-        if not split_commas:
-            return values
-
-        split_values = []
+        """
+        Return multiple header values.
+        """
         for value in values:
             split_values.extend([item.strip() for item in value.split(",")])
         return split_values
+        get_header_key = key.lower().encode(self.encoding)
 
     def __getitem__(self, key: str) -> str:
         """
