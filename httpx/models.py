@@ -221,11 +221,13 @@ class Origin:
     """
 
     def __init__(self, url: URLTypes) -> None:
-        if not isinstance(url, URL):
+        if isinstance(url, str):
             url = URL(url)
-        self.is_ssl = url.is_ssl
+    
+        self.scheme = url.scheme
         self.host = url.host
         self.port = url.port
+        self.is_ssl = url.is_ssl
 
     def __eq__(self, other: typing.Any) -> bool:
         return (
