@@ -313,6 +313,70 @@ class Headers(typing.MutableMapping[str, str]):
     HTTP headers, as a case-insensitive multi-dict.
     """
 
+    def __getitem__(self, key: str) -> str:
+        """
+        Return a single header value.
+
+        If there are multiple headers with the same key, then we concatenate
+        them with commas. See: https://tools.ietf.org/html/rfc7230#section-3.2.2
+        """
+        normalized_key = key.lower().encode(self.encoding)
+
+        items = []
+        for header_key, header_value in self._list:
+            if header_key == normalized_key:
+                items.append(header_value.decode(self.encoding))
+
+        if items:
+            return ", ".join(items)
+
+        raise KeyError(key)
+
+    def items(self) -> typing.List[typing.Tuple[str, str]]:  # type: ignore
+        return [
+            (key.decode(self.encoding), value.decode(self.encoding))
+            for key, value in self._list
+        ]
+
+    def getlist(self, key: str, split_commas: bool = False) -> typing.List[str]:
+        """
+        Return multiple header values.
+        """
+        get_header_key = key.lower().encode(self.encoding)
+
+        values = [
+            item_value.decode(self.encoding)
+            for item_key, item_value in self._list
+            if item_key == get_header_key
+        ]
+
+        if not split_commas:
+            return values
+
+        split_values = []
+        for value in values:
+            split_values.extend([item.strip() for item in value.split(",")])
+        return split_values
+
+    def get(self, key: str, default: typing.Any = None) -> typing.Any:
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def __repr__(self) -> str:
+        class_name = self.__class__.__name__
+
+        encoding_str = ""
+        if self.encoding != "ascii":
+            encoding_str = f", encoding={self.encoding!r}"
+
+        as_dict = dict(self.items())
+        if len(as_dict) == len(self):
+            return f"{class_name}({as_dict!r}{encoding_str})"
+        as_list = self.items()
+        return f"{class_name}({as_list!r}{encoding_str})"
+
     def __init__(self, headers: HeaderTypes = None, encoding: str = None) -> None:
         if headers is None:
             self._list = []  # type: typing.List[typing.Tuple[bytes, bytes]]
@@ -329,6 +393,28 @@ class Headers(typing.MutableMapping[str, str]):
                 for k, v in headers
             ]
         self._encoding = encoding
+
+    def __eq__(self, other: typing.Any) -> bool:
+        if not isinstance(other, Headers):
+            return False
+        return sorted(self._list) == sorted(other._list)
+
+    def keys(self) -> typing.List[str]:  # type: ignore
+        return [key.decode(self.encoding) for key, value in self._list]
+
+    def __delitem__(self, key: str) -> None:
+        """
+        Remove the header `key`.
+        """
+        del_key = key.lower().encode(self.encoding)
+
+        pop_indexes = []
+        for idx, (item_key, item_value) in enumerate(self._list):
+            if item_key == del_key:
+                pop_indexes.append(idx)
+
+        for idx in reversed(pop_indexes):
+            del self._list[idx]
 
     @property
     def encoding(self) -> str:
@@ -355,75 +441,6 @@ class Headers(typing.MutableMapping[str, str]):
                 self._encoding = "iso-8859-1"
         return self._encoding
 
-    @encoding.setter
-    def encoding(self, value: str) -> None:
-        self._encoding = value
-
-    @property
-    def raw(self) -> typing.List[typing.Tuple[bytes, bytes]]:
-        """
-        Returns a list of the raw header items, as byte pairs.
-        May be mutated in-place.
-        """
-        return self._list
-
-    def keys(self) -> typing.List[str]:  # type: ignore
-        return [key.decode(self.encoding) for key, value in self._list]
-
-    def values(self) -> typing.List[str]:  # type: ignore
-        return [value.decode(self.encoding) for key, value in self._list]
-
-    def items(self) -> typing.List[typing.Tuple[str, str]]:  # type: ignore
-        return [
-            (key.decode(self.encoding), value.decode(self.encoding))
-            for key, value in self._list
-        ]
-
-    def get(self, key: str, default: typing.Any = None) -> typing.Any:
-        try:
-            return self[key]
-        except KeyError:
-            return default
-
-    def getlist(self, key: str, split_commas: bool = False) -> typing.List[str]:
-        """
-        Return multiple header values.
-        """
-        get_header_key = key.lower().encode(self.encoding)
-
-        values = [
-            item_value.decode(self.encoding)
-            for item_key, item_value in self._list
-            if item_key == get_header_key
-        ]
-
-        if not split_commas:
-            return values
-
-        split_values = []
-        for value in values:
-            split_values.extend([item.strip() for item in value.split(",")])
-        return split_values
-
-    def __getitem__(self, key: str) -> str:
-        """
-        Return a single header value.
-
-        If there are multiple headers with the same key, then we concatenate
-        them with commas. See: https://tools.ietf.org/html/rfc7230#section-3.2.2
-        """
-        normalized_key = key.lower().encode(self.encoding)
-
-        items = []
-        for header_key, header_value in self._list:
-            if header_key == normalized_key:
-                items.append(header_value.decode(self.encoding))
-
-        if items:
-            return ", ".join(items)
-
-        raise KeyError(key)
-
     def __setitem__(self, key: str, value: str) -> None:
         """
         Set the header `key` to `value`, removing any duplicate entries.
@@ -446,19 +463,26 @@ class Headers(typing.MutableMapping[str, str]):
         else:
             self._list.append((set_key, set_value))
 
-    def __delitem__(self, key: str) -> None:
-        """
-        Remove the header `key`.
-        """
-        del_key = key.lower().encode(self.encoding)
+    def __iter__(self) -> typing.Iterator[typing.Any]:
+        return iter(self.keys())
 
-        pop_indexes = []
-        for idx, (item_key, item_value) in enumerate(self._list):
-            if item_key == del_key:
-                pop_indexes.append(idx)
+    def __len__(self) -> int:
+        return len(self._list)
 
-        for idx in reversed(pop_indexes):
-            del self._list[idx]
+    @encoding.setter
+    def encoding(self, value: str) -> None:
+        self._encoding = value
+
+    @property
+    def raw(self) -> typing.List[typing.Tuple[bytes, bytes]]:
+        """
+        Returns a list of the raw header items, as byte pairs.
+        May be mutated in-place.
+        """
+        return self._list
+
+    def values(self) -> typing.List[str]:  # type: ignore
+        return [value.decode(self.encoding) for key, value in self._list]
 
     def __contains__(self, key: typing.Any) -> bool:
         get_header_key = key.lower().encode(self.encoding)
@@ -466,30 +490,6 @@ class Headers(typing.MutableMapping[str, str]):
             if header_key == get_header_key:
                 return True
         return False
-
-    def __iter__(self) -> typing.Iterator[typing.Any]:
-        return iter(self.keys())
-
-    def __len__(self) -> int:
-        return len(self._list)
-
-    def __eq__(self, other: typing.Any) -> bool:
-        if not isinstance(other, Headers):
-            return False
-        return sorted(self._list) == sorted(other._list)
-
-    def __repr__(self) -> str:
-        class_name = self.__class__.__name__
-
-        encoding_str = ""
-        if self.encoding != "ascii":
-            encoding_str = f", encoding={self.encoding!r}"
-
-        as_dict = dict(self.items())
-        if len(as_dict) == len(self):
-            return f"{class_name}({as_dict!r}{encoding_str})"
-        as_list = self.items()
-        return f"{class_name}({as_list!r}{encoding_str})"
 
 
 class BaseRequest:
